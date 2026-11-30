@@ -12,7 +12,9 @@
             "type": "leaf",
             "state": {
               "type": "empty",
-              "state": {}
+              "state": {},
+              "icon": "lucide-file",
+              "title": "New tab"
             }
           }
         ]
@@ -34,8 +36,13 @@
             "state": {
               "type": "file-explorer",
               "state": {
-                "sortOrder": "alphabetical"
-              }
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
             }
           },
           {
@@ -50,7 +57,9 @@
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical"
-              }
+              },
+              "icon": "lucide-search",
+              "title": "Search"
             }
           },
           {
@@ -58,7 +67,9 @@
             "type": "leaf",
             "state": {
               "type": "starred",
-              "state": {}
+              "state": {},
+              "icon": "lucide-ghost",
+              "title": "starred"
             }
           },
           {
@@ -66,7 +77,9 @@
             "type": "leaf",
             "state": {
               "type": "bookmarks",
-              "state": {}
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
             }
           }
         ]
@@ -96,7 +109,9 @@
                 "searchQuery": "",
                 "backlinkCollapsed": false,
                 "unlinkedCollapsed": true
-              }
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
             }
           },
           {
@@ -107,7 +122,9 @@
               "state": {
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
-              }
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
             }
           },
           {
@@ -117,8 +134,12 @@
               "type": "tag",
               "state": {
                 "sortOrder": "frequency",
-                "useHierarchy": true
-              }
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
             }
           },
           {
@@ -126,7 +147,13 @@
             "type": "leaf",
             "state": {
               "type": "outline",
-              "state": {}
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
             }
           }
         ]
@@ -138,6 +165,7 @@
   },
   "left-ribbon": {
     "hiddenItems": {
+      "bases:Create new base": false,
       "switcher:Open quick switcher": false,
       "graph:Open graph view": false,
       "canvas:Create new canvas": false,
@@ -146,6 +174,37 @@
       "command-palette:Open command palette": false
     }
   },
-  "active": "d252e907b82daee6",
-  "lastOpenFiles": []
+  "active": "c8fff2d3392bc4b1",
+  "lastOpenFiles": [
+    "Highlights/The Staff Engineer’s Path/highlights/734DBF61-B656-578E-8D7F-0D6D06CA387B.md",
+    "Highlights/The Staff Engineer’s Path/highlights/47954BF5-2889-5EBF-845E-5DF2C313CEEE.md",
+    "Highlights/The Staff Engineer’s Path/highlights/889B2D3F-85F8-56E7-8935-E9EF1B96E162.md",
+    "Highlights/The Staff Engineer’s Path/highlights/FE54A481-9E83-561E-AEA7-AC08EEC756D1.md",
+    "Highlights/The Staff Engineer’s Path/highlights/369DA9D6-B420-5B4E-B7DE-59B6058AF0AE.md",
+    "Highlights/The Staff Engineer’s Path/highlights/92BD5C08-18EF-58E9-B38C-D04BC44343D7.md",
+    "Highlights/The Staff Engineer’s Path/highlights/1B141D1D-6CD6-5171-8ABD-9A05260659EB.md",
+    "Highlights/The Staff Engineer’s Path/highlights/C9FD7C25-0348-5CED-997F-71BE67FBAEAD.md",
+    "Highlights/The Staff Engineer’s Path/highlights/43823F00-5E03-5DA9-83F3-0FDCDEA8513D.md",
+    "Highlights/The Staff Engineer’s Path/highlights/2F20B5E4-4B75-5445-9050-92A640E5E430.md",
+    "Highlights/The Staff Engineer’s Path/highlights/87440564-449A-5E8E-8372-723D28B774F6.md",
+    "Highlights/The Staff Engineer’s Path/highlights/A5F80918-706E-5098-B807-7F0A0FC00107.md",
+    "Highlights/The Staff Engineer’s Path/highlights/F66D3F11-5BA8-5D50-8D0C-6F769FC06625.md",
+    "Highlights/The Staff Engineer’s Path/highlights/35B10FED-0FED-54B6-8FE7-820A42368DBD.md",
+    "Highlights/The Staff Engineer’s Path/highlights/F2C453D8-E31A-5C6C-8C85-031AAE963831.md",
+    "Highlights/The Staff Engineer’s Path/highlights/F3BF899F-FD1F-5FAC-AC2A-D461B62FC108.md",
+    "Highlights/The Staff Engineer’s Path/highlights/04B5882A-11DC-5614-A3F1-03AB22D2B52B.md",
+    "Highlights/The Staff Engineer’s Path/highlights/50AD8B03-613B-5E6F-996E-7D23AE432B4D.md",
+    "Highlights/The Staff Engineer’s Path/highlights/9421D864-92ED-572F-9B18-B07D5A02169D.md",
+    "Highlights/The Staff Engineer’s Path/highlights/676B786B-3897-5FC1-87FE-852C7F5A1032.md",
+    "Highlights/The Staff Engineer’s Path/highlights/3CC94EAA-93A9-5B65-943C-E6D6DBD444F5.md",
+    "Highlights/The Staff Engineer’s Path/highlights/4F0536A1-5B9B-51BD-A62C-BA6F48E793A9.md",
+    "Highlights/The Staff Engineer’s Path/highlights/815ED944-FF5F-5060-A304-C0CDD24898C1.md",
+    "Highlights/The Staff Engineer’s Path/highlights/F8CE7E9F-D44F-5CA9-8ECE-1A5611145DE9.md",
+    "Highlights/The Staff Engineer’s Path/highlights/F7B7D140-5D05-5A07-BFEA-8B02F88F16BE.md",
+    "Highlights/The Staff Engineer’s Path/highlights/BFE7D900-4535-54E0-9F67-0385EC963C2F.md",
+    "Highlights/The Staff Engineer’s Path/highlights",
+    "Highlights/The Staff Engineer’s Path",
+    "Highlights/Die Rückkehr der Zwerge 2/highlights",
+    "Highlights/Die Rückkehr der Zwerge 2"
+  ]
 }
