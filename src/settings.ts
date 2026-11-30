@@ -117,16 +117,16 @@ export class PocketbookCloudHighlightsImporterSettingTab extends PluginSettingTa
       );
     new Setting(containerEl)
       .setName('Flat structure')
-      .setDesc('Do you want the highlights in a flat or in a nested folder structure? Enable this for flat structure. The nested structure creates separate files for each highlight and uses DataView to aggregate them in the parent file.')
-     .addToggle(toggle => {
-    toggle
-      .setValue(this.plugin.settings.flat_structure)
-      .onChange(async value => {
-        this.plugin.settings.flat_structure = value;
-        await this.plugin.saveSettings();
+      .setDesc(
+        'Choose a folder structure for highlights: flat or nested. Flat stores all highlights in one file. Nested creates separate files for each highlight and uses DataView to aggregate them in the parent file.'
+      )
+      .addToggle(toggle => {
+        toggle.setValue(this.plugin.settings.flat_structure).onChange(async value => {
+          this.plugin.settings.flat_structure = value;
+          await this.plugin.saveSettings();
+        });
+        return toggle;
       });
-    return toggle;
-  });
 
   }
 }
