@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS: PocketbookCloudHighlightsImporterPluginSettings =
   access_token_valid_until: new Date(),
   refresh_token: '',
   import_folder: '',
-  flat_structure: true,
+  flat_structure: false,
 };
 
 export class PocketbookCloudHighlightsImporterSettingTab extends PluginSettingTab {
