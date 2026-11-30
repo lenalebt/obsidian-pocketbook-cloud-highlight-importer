@@ -68,19 +68,19 @@ export class PocketbookCloudHighlightsImporterSettingTab extends PluginSettingTa
             );
             try {
               await api_client.login();
-
-              this.plugin.settings.access_token = await api_client.getAccessToken();
-              this.plugin.settings.access_token_valid_until = api_client.getAccessTokenValidUntil();
-              this.plugin.settings.refresh_token = await api_client.getRefreshToken();
-              this.plugin.saveSettings();
-
-              shop_name_text_field.setValue(this.plugin.settings.shop_name);
-
-              new Notice('Logged in successfully');
             } catch (error) {
-              console.error('Login failed', error);
-              new Notice('Login failed: ' + (error instanceof Error ? error.message : String(error)));
+              new Notice(`❌ Error logging in: ${error.message}`);
+              return;
             }
+
+            this.plugin.settings.access_token = await api_client.getAccessToken();
+            this.plugin.settings.access_token_valid_until = api_client.getAccessTokenValidUntil();
+            this.plugin.settings.refresh_token = await api_client.getRefreshToken();
+            await this.plugin.saveSettings();
+
+            shop_name_text_field.setValue(this.plugin.settings.shop_name);
+
+            new Notice('Logged in successfully');
           }).open();
         })
       );
