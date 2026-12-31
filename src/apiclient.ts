@@ -74,6 +74,7 @@ const MAX_RETRY_DELAY_MS = 30000;
 const MIN_REQUEST_INTERVAL_MS = 300;
 
 export type SleepFunction = (ms: number) => Promise<void>;
+export type RetryListener = (status: number, delayMs: number, attempt: number) => void;
 
 const defaultSleep: SleepFunction = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -81,6 +82,7 @@ export interface RetryOptions {
   maxRetries?: number;
   initialDelayMs?: number;
   sleep?: SleepFunction;
+  onRetry?: RetryListener;
 }
 
 function getErrorStatus(error: unknown): number | undefined {
@@ -99,10 +101,12 @@ export async function requestWithRetry(request: () => Promise<RequestUrlResponse
     } catch (error) {
       const status = getErrorStatus(error);
       const retryable = status === 429 || (status !== undefined && status >= 500);
-      if (!retryable || attempt >= maxRetries) {
+      if (status === undefined || !retryable || attempt >= maxRetries) {
         throw error;
       }
-      await sleep(Math.min(initialDelayMs * 2 ** attempt, MAX_RETRY_DELAY_MS));
+      const delay = Math.min(initialDelayMs * 2 ** attempt, MAX_RETRY_DELAY_MS);
+      options.onRetry?.(status, delay, attempt + 1);
+      await sleep(delay);
     }
   }
 }
@@ -113,6 +117,7 @@ export async function requestWithRetry(request: () => Promise<RequestUrlResponse
  * - fast_hash is a hash of the book file, it is used to identify the book
  */
 export class PocketbookCloudApiClient {
+  onRetry?: RetryListener;
   private last_request_at = 0;
 
   constructor(private login_client: PocketbookCloudLoginClient) {}
@@ -123,7 +128,7 @@ export class PocketbookCloudApiClient {
       await defaultSleep(MIN_REQUEST_INTERVAL_MS - elapsed);
     }
     this.last_request_at = Date.now();
-    return requestWithRetry(() => requestUrl(params));
+    return requestWithRetry(() => requestUrl(params), { onRetry: this.onRetry });
   }
 
   async getBooks(): Promise<PocketbookCloudBook[]> {

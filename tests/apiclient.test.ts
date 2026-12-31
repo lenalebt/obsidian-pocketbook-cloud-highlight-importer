@@ -43,6 +43,24 @@ describe('requestWithRetry', () => {
 		assert.deepEqual(sleeps, [10, 20]);
 	});
 
+	it('reports the retry wait before sleeping', async () => {
+		const events: { status: number; delayMs: number; attempt: number }[] = [];
+		let calls = 0;
+		await requestWithRetry(
+			async () => {
+				calls++;
+				if (calls === 1) throw httpError(429);
+				return makeResponse();
+			},
+			{
+				initialDelayMs: 10,
+				sleep: async () => {},
+				onRetry: (status, delayMs, attempt) => events.push({ status, delayMs, attempt }),
+			}
+		);
+		assert.deepEqual(events, [{ status: 429, delayMs: 10, attempt: 1 }]);
+	});
+
 	it('retries on 5xx errors', async () => {
 		let calls = 0;
 		const response = await requestWithRetry(

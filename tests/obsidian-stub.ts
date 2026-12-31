@@ -33,9 +33,27 @@ export class Modal {
 
 export class Notice {
 	static messages: string[] = [];
+	static instances: Notice[] = [];
 
-	constructor(message: string) {
+	message: string;
+	duration?: number;
+	hidden = false;
+
+	constructor(message: string, duration?: number) {
+		this.message = message;
+		this.duration = duration;
 		Notice.messages.push(message);
+		Notice.instances.push(this);
+	}
+
+	setMessage(message: string): this {
+		this.message = message;
+		Notice.messages.push(message);
+		return this;
+	}
+
+	hide(): void {
+		this.hidden = true;
 	}
 }
 
