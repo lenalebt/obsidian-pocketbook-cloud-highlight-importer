@@ -5,7 +5,7 @@ import { PocketbookCloudHighlightsImporterPluginSettings } from './settings';
 
 const CFI = require('epub-cfi-resolver');
 
-function dataViewStructure(folder: string, book: PocketbookCloudBook) {
+export function dataViewStructure(folder: string, book: PocketbookCloudBook) {
   return (
     '```dataviewjs\n' +
     'dv.header(2, dv.current().title)\n' +
@@ -25,7 +25,7 @@ export function sanitizeBookTitle(title: string): string {
   return title.replace(/[.#%&{}\\<>*?\/$!'":@+`|=]/g, '');
 }
 
-function book_frontmatter(book: PocketbookCloudBook) {
+export function book_frontmatter(book: PocketbookCloudBook) {
   const book_yaml_frontmatter = {
     title: book.title,
     authors: book.metadata.authors,

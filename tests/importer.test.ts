@@ -144,6 +144,7 @@ describe('PocketbookCloudHighlightsImporter.importHighlights', () => {
 		assert.equal(noticeMessages[noticeMessages.length - 1], 'Import finished.');
 		const written = files.get('Books/My Book.md');
 		assert.ok(written);
+		assert.ok(written.includes('Authors: [[Jane Doe]]'));
 		assert.ok(written.includes('Quote u1'));
 		assert.ok(written.includes('Quote u2'));
 		assert.ok(written.includes('Quote u3'));

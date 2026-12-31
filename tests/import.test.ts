@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { general_book_content, sanitizeBookTitle } from '../src/import';
+import { book_frontmatter, dataViewStructure, sanitizeBookTitle } from '../src/import';
 import type { PocketbookCloudBook } from '../src/apiclient';
 
 function makeBook(overrides: Partial<PocketbookCloudBook> = {}): PocketbookCloudBook {
@@ -33,9 +33,9 @@ describe('sanitizeBookTitle', () => {
   });
 });
 
-describe('general_book_content', () => {
+describe('book_frontmatter', () => {
   const book = makeBook();
-  const content = general_book_content(book, 'Books/My Book');
+  const content = book_frontmatter(book);
 
   it('wraps frontmatter in --- fences', () => {
     assert.ok(content.startsWith('---\n'));
@@ -52,19 +52,21 @@ describe('general_book_content', () => {
     assert.ok(content.includes('- Favorites'));
     assert.ok(content.includes('- Sci-Fi'));
   });
+  it('handles string collections and missing collections', () => {
+    const fromString = book_frontmatter(makeBook({ collections: 'A,B' }));
+    assert.ok(fromString.includes('- A'));
+    assert.ok(fromString.includes('- B'));
+    const fromNull = book_frontmatter(makeBook({ collections: null }));
+    assert.ok(fromNull.includes('collections: []'));
+  });
+});
+
+describe('dataViewStructure', () => {
+  const content = dataViewStructure('Books/My Book', makeBook());
+
   it('embeds a dataviewjs block querying the book highlights folder', () => {
     assert.ok(content.includes('```dataviewjs'));
     assert.ok(content.includes('FROM "Books/My Book/highlights"'));
     assert.ok(content.includes('WHERE book_id="book-1"'));
-  });
-  it('links to the authors at the end', () => {
-    assert.ok(content.trimEnd().endsWith('Authors: [[Jane Doe]]'));
-  });
-  it('handles string collections and missing collections', () => {
-    const fromString = general_book_content(makeBook({ collections: 'A,B' }), 'f');
-    assert.ok(fromString.includes('- A'));
-    assert.ok(fromString.includes('- B'));
-    const fromNull = general_book_content(makeBook({ collections: null }), 'f');
-    assert.ok(fromNull.includes('collections: []'));
   });
 });
