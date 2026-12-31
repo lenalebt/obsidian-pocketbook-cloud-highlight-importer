@@ -65,22 +65,38 @@ export class PocketbookCloudHighlightsImporter {
 
     new Notice('Importing ' + books.length + ' books.');
 
-    for (const book of books) {
-      new Notice(`Importing ${book.title}`);
-      const highlightIds = await this.api_client.getHighlightIdsForBook(book.fast_hash);
+    const failed_books: string[] = [];
 
-      const highlights = await Promise.all(highlightIds.map(highlightInfo => this.api_client.getHighlight(highlightInfo.uuid, book.fast_hash)));
-      if (highlights.length > 0) {
-        const sanitized_book_title = sanitizeBookTitle(book.title);
-        if (this.plugin.settings.flat_structure) {
-          await this.writeFlatHighlights(book, sanitized_book_title, highlights);
-        } else {
-          await this.writeNestedHighlights(book, sanitized_book_title, highlights);
+    for (const book of books) {
+      try {
+        new Notice(`Importing ${book.title}`);
+        const highlightIds = await this.api_client.getHighlightIdsForBook(book.fast_hash);
+
+        const highlights: PocketbookCloudNote[] = [];
+        for (const highlightInfo of highlightIds) {
+          highlights.push(await this.api_client.getHighlight(highlightInfo.uuid, book.fast_hash));
         }
+        if (highlights.length > 0) {
+          const sanitized_book_title = sanitizeBookTitle(book.title);
+          if (this.plugin.settings.flat_structure) {
+            await this.writeFlatHighlights(book, sanitized_book_title, highlights);
+          } else {
+            await this.writeNestedHighlights(book, sanitized_book_title, highlights);
+          }
+        }
+      } catch (error) {
+        console.error(`Importing ${book.title} failed`, error);
+        failed_books.push(book.title);
       }
     }
 
-    new Notice('Import finished.');
+    if (failed_books.length > 0) {
+      const shown_titles = failed_books.slice(0, 5).join(', ');
+      const more = failed_books.length > 5 ? ` and ${failed_books.length - 5} more` : '';
+      new Notice(`Import finished, but ${failed_books.length} book(s) failed to import: ${shown_titles}${more}. Run the import again to retry them.`);
+    } else {
+      new Notice('Import finished.');
+    }
   }
 
   private async writeNestedHighlights(book: PocketbookCloudBook, title: string, highlights: PocketbookCloudNote[]) {

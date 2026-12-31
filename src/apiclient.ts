@@ -1,4 +1,5 @@
 import { Notice, requestUrl } from 'obsidian';
+import type { RequestUrlParam, RequestUrlResponse } from 'obsidian';
 import PocketbookCloudHighlightsImporterPlugin from './main';
 
 export interface PocketbookCloudBookCover {
@@ -67,17 +68,67 @@ interface PocketbookCloudShopInfo {
   shop_id: string;
 }
 
+const DEFAULT_MAX_RETRIES = 6;
+const DEFAULT_INITIAL_RETRY_DELAY_MS = 1000;
+const MAX_RETRY_DELAY_MS = 30000;
+const MIN_REQUEST_INTERVAL_MS = 300;
+
+export type SleepFunction = (ms: number) => Promise<void>;
+
+const defaultSleep: SleepFunction = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export interface RetryOptions {
+  maxRetries?: number;
+  initialDelayMs?: number;
+  sleep?: SleepFunction;
+}
+
+function getErrorStatus(error: unknown): number | undefined {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === 'number' ? status : undefined;
+}
+
+export async function requestWithRetry(request: () => Promise<RequestUrlResponse>, options: RetryOptions = {}): Promise<RequestUrlResponse> {
+  const maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
+  const initialDelayMs = options.initialDelayMs ?? DEFAULT_INITIAL_RETRY_DELAY_MS;
+  const sleep = options.sleep ?? defaultSleep;
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await request();
+    } catch (error) {
+      const status = getErrorStatus(error);
+      const retryable = status === 429 || (status !== undefined && status >= 500);
+      if (!retryable || attempt >= maxRetries) {
+        throw error;
+      }
+      await sleep(Math.min(initialDelayMs * 2 ** attempt, MAX_RETRY_DELAY_MS));
+    }
+  }
+}
+
 /**
  * Main things to know about the API:
  *
  * - fast_hash is a hash of the book file, it is used to identify the book
  */
 export class PocketbookCloudApiClient {
+  private last_request_at = 0;
+
   constructor(private login_client: PocketbookCloudLoginClient) {}
+
+  private async request(params: RequestUrlParam): Promise<RequestUrlResponse> {
+    const elapsed = Date.now() - this.last_request_at;
+    if (this.last_request_at > 0 && elapsed < MIN_REQUEST_INTERVAL_MS) {
+      await defaultSleep(MIN_REQUEST_INTERVAL_MS - elapsed);
+    }
+    this.last_request_at = Date.now();
+    return requestWithRetry(() => requestUrl(params));
+  }
 
   async getBooks(): Promise<PocketbookCloudBook[]> {
     const access_token = await this.login_client.getAccessToken();
-    const books = await requestUrl({
+    const books = await this.request({
       url: 'https://cloud.pocketbook.digital/api/v1.0/books?limit=500', //TODO: pagination!
       method: 'GET',
       headers: {
@@ -93,7 +144,7 @@ export class PocketbookCloudApiClient {
     const access_token = await this.login_client.getAccessToken();
 
     // Make API request with comprehensive error handling
-    const response = await requestUrl({
+    const response = await this.request({
       url: `https://cloud.pocketbook.digital/api/v1.0/notes?` + new URLSearchParams({ fast_hash }), //TODO: pagination!? unsure, never had that many notes.
       method: 'GET',
       headers: {
@@ -143,7 +194,7 @@ export class PocketbookCloudApiClient {
 
   async getHighlight(uuid: string, fast_hash: string): Promise<PocketbookCloudNote> {
     const access_token = await this.login_client.getAccessToken();
-    const highlight = await requestUrl({
+    const highlight = await this.request({
       url: `https://cloud.pocketbook.digital/api/v1.0/notes/${uuid}?` + new URLSearchParams({ fast_hash }),
       method: 'GET',
       headers: {
@@ -158,7 +209,7 @@ export class PocketbookCloudApiClient {
   //for some reason, the access tokens in the provided link seem to be invalid
   async getBookCover(book: PocketbookCloudBook): Promise<ArrayBuffer> {
     const access_token = await this.login_client.getAccessToken();
-    const cover = await requestUrl({
+    const cover = await this.request({
       url: book.metadata.cover[0].path,
       method: 'GET',
       headers: {
