@@ -5,7 +5,7 @@ import { PocketbookCloudHighlightsImporterPluginSettings } from './settings';
 
 const CFI = require('epub-cfi-resolver');
 
-function dataViewStructure(folder: string, book: PocketbookCloudBook) {
+export function dataViewStructure(folder: string, book: PocketbookCloudBook) {
   return (
     '```dataviewjs\n' +
     'dv.header(2, dv.current().title)\n' +
@@ -21,7 +21,11 @@ function dataViewStructure(folder: string, book: PocketbookCloudBook) {
   );
 }
 
-function book_frontmatter(book: PocketbookCloudBook) {
+export function sanitizeBookTitle(title: string): string {
+  return title.replace(/[.#%&{}\\<>*?\/$!'":@+`|=]/g, '');
+}
+
+export function book_frontmatter(book: PocketbookCloudBook) {
   const book_yaml_frontmatter = {
     title: book.title,
     authors: book.metadata.authors,
@@ -56,28 +60,71 @@ export class PocketbookCloudHighlightsImporter {
     this.api_client = new PocketbookCloudApiClient(this.login_client);
   }
 
+  private statusNotice: Notice | null = null;
+
   async importHighlights() {
-    new Notice('Importing highlights...');
-    const books = await this.api_client.getBooks();
+    this.statusNotice?.hide();
+    const statusNotice = new Notice('Fetching book list...', 0);
+    this.statusNotice = statusNotice;
+    const onRetry = (status: number, delayMs: number, attempt: number) => {
+      const reason = status === 429 ? 'rate limit (429)' : `HTTP ${status}`;
+      statusNotice.setMessage(`Waiting after ${reason}; retry ${attempt} in ${Math.ceil(delayMs / 1000)}s...`);
+    };
+    this.api_client.onRetry = onRetry;
 
-    new Notice('Importing ' + books.length + ' books.');
+    try {
+      const books = await this.api_client.getBooks();
+      statusNotice.setMessage(`Importing ${books.length} books...`);
 
-    for (const book of books) {
-      new Notice(`Importing ${book.title}`);
-      const highlightIds = await this.api_client.getHighlightIdsForBook(book.fast_hash);
+      const failed_books: string[] = [];
+      let bookNumber = 0;
 
-      const highlights = await Promise.all(highlightIds.map(highlightInfo => this.api_client.getHighlight(highlightInfo.uuid, book.fast_hash)));
-      if (highlights.length > 0) {
-        const sanitized_book_title = book.title.replace(/[.#%&{}\\<>*?/$!'":@+`|=]/g, '');
-        if (this.plugin.settings.flat_structure) {
-          await this.writeFlatHighlights(book, sanitized_book_title, highlights);
-        } else {
-          await this.writeNestedHighlights(book, sanitized_book_title, highlights);
+      for (const book of books) {
+        bookNumber++;
+        try {
+          statusNotice.setMessage(`Importing book ${bookNumber}/${books.length}: ${book.title}`);
+          const highlightIds = await this.api_client.getHighlightIdsForBook(book.fast_hash);
+
+          const highlights: PocketbookCloudNote[] = [];
+          let highlightNumber = 0;
+          for (const highlightInfo of highlightIds) {
+            highlightNumber++;
+            statusNotice.setMessage(
+              `Importing book ${bookNumber}/${books.length}: ${book.title} (highlight ${highlightNumber}/${highlightIds.length})`
+            );
+            highlights.push(await this.api_client.getHighlight(highlightInfo.uuid, book.fast_hash));
+          }
+          if (highlights.length > 0) {
+            const sanitized_book_title = sanitizeBookTitle(book.title);
+            if (this.plugin.settings.flat_structure) {
+              await this.writeFlatHighlights(book, sanitized_book_title, highlights);
+            } else {
+              await this.writeNestedHighlights(book, sanitized_book_title, highlights);
+            }
+          }
+        } catch (error) {
+          console.error(`Importing ${book.title} failed`, error);
+          failed_books.push(book.title);
         }
       }
-    }
 
-    new Notice('Import finished.');
+      if (failed_books.length > 0) {
+        const shown_titles = failed_books.slice(0, 5).join(', ');
+        const more = failed_books.length > 5 ? ` and ${failed_books.length - 5} more` : '';
+        statusNotice.setMessage(
+          `Import finished, but ${failed_books.length} book(s) failed to import: ${shown_titles}${more}. Run the import again to retry them.`
+        );
+      } else {
+        statusNotice.setMessage('Import finished.');
+      }
+    } catch (error) {
+      statusNotice.setMessage(`Import failed: ${error instanceof Error ? error.message : String(error)}`);
+      throw error;
+    } finally {
+      if (this.api_client.onRetry === onRetry) {
+        this.api_client.onRetry = undefined;
+      }
+    }
   }
 
   private async writeNestedHighlights(book: PocketbookCloudBook, title: string, highlights: PocketbookCloudNote[]) {
