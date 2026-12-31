@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS: PocketbookCloudHighlightsImporterPluginSettings =
   access_token_valid_until: new Date(),
   refresh_token: '',
   import_folder: '',
-  flat_structure: true,
+  flat_structure: false,
 };
 
 export class PocketbookCloudHighlightsImporterSettingTab extends PluginSettingTab {
@@ -117,16 +117,16 @@ export class PocketbookCloudHighlightsImporterSettingTab extends PluginSettingTa
       );
     new Setting(containerEl)
       .setName('Flat structure')
-      .setDesc('Do you want the notes in single files (flat, true) or in a hierarchical folder structure?')
-     .addToggle(toggle => {
-    toggle
-      .setValue(this.plugin.settings.flat_structure)
-      .onChange(async value => {
-        this.plugin.settings.flat_structure = value;
-        await this.plugin.saveSettings();
+      .setDesc(
+        'Choose a folder structure for highlights: flat or nested. Flat stores all highlights in one file. Nested creates separate files for each highlight and uses DataView to aggregate them in the parent file.'
+      )
+      .addToggle(toggle => {
+        toggle.setValue(this.plugin.settings.flat_structure).onChange(async value => {
+          this.plugin.settings.flat_structure = value;
+          await this.plugin.saveSettings();
+        });
+        return toggle;
       });
-    return toggle;
-  });
 
   }
 }
