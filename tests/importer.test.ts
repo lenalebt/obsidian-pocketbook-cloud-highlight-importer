@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { Notice, TFile } from 'obsidian';
 import type { App } from 'obsidian';
 import { PocketbookCloudHighlightsImporter } from '../src/import';
-import type { PocketbookCloudApiClient, PocketbookCloudBook, PocketbookCloudNote, PocketbookCloudNoteInfo } from '../src/apiclient';
+import type { PocketbookCloudApiClient, PocketbookCloudBook, PocketbookCloudNote, PocketbookCloudNoteInfo, RetryListener } from '../src/apiclient';
 import type PocketbookCloudHighlightsImporterPlugin from '../src/main';
 import type { PocketbookCloudHighlightsImporterPluginSettings } from '../src/settings';
 
 const noticeMessages = (Notice as unknown as { messages: string[] }).messages;
+type NoticeState = { message: string; duration?: number; hidden: boolean };
+const noticeInstances = (Notice as unknown as { instances: NoticeState[] }).instances;
 
 function makeBook(overrides: Partial<PocketbookCloudBook> = {}): PocketbookCloudBook {
 	return {
@@ -86,6 +88,7 @@ function makeImporter(apiClient: Partial<PocketbookCloudApiClient>) {
 describe('PocketbookCloudHighlightsImporter.importHighlights', () => {
 	beforeEach(() => {
 		noticeMessages.length = 0;
+		noticeInstances.length = 0;
 	});
 
 	it('continues importing the remaining books when one book fails', async () => {
@@ -121,6 +124,58 @@ describe('PocketbookCloudHighlightsImporter.importHighlights', () => {
 		await importer.importHighlights();
 
 		assert.equal(noticeMessages[noticeMessages.length - 1], 'Import finished.');
+	});
+
+	it('shows the book-list fetch immediately and keeps the final notice visible', async () => {
+		let resolveBooks: (books: PocketbookCloudBook[]) => void = () => {};
+		const booksPromise = new Promise<PocketbookCloudBook[]>(resolve => {
+			resolveBooks = resolve;
+		});
+		const { importer } = makeImporter({ getBooks: () => booksPromise });
+
+		const importing = importer.importHighlights();
+
+		assert.equal(noticeInstances.length, 1);
+		assert.equal(noticeInstances[0].message, 'Fetching book list...');
+		assert.equal(noticeInstances[0].duration, 0);
+		resolveBooks([]);
+		await importing;
+		assert.equal(noticeInstances.length, 1);
+		assert.equal(noticeInstances[0].message, 'Import finished.');
+		assert.equal(noticeInstances[0].hidden, false);
+	});
+
+	it('keeps a book-list failure visible', async () => {
+		const { importer } = makeImporter({
+			getBooks: async () => {
+				throw new Error('offline');
+			},
+		});
+
+		await assert.rejects(importer.importHighlights(), /offline/);
+
+		assert.equal(noticeInstances.length, 1);
+		assert.equal(noticeInstances[0].duration, 0);
+		assert.equal(noticeInstances[0].message, 'Import failed: offline');
+	});
+
+	it('updates the same persistent notice while waiting after a 429', async () => {
+		const apiClient = {
+			onRetry: undefined as RetryListener | undefined,
+			getBooks: async () => [makeBook()],
+			getHighlightIdsForBook: async function () {
+				this.onRetry?.(429, 1000, 1);
+				return [];
+			},
+		};
+		const { importer } = makeImporter(apiClient);
+
+		await importer.importHighlights();
+
+		assert.equal(noticeInstances.length, 1);
+		assert.equal(noticeInstances[0].duration, 0);
+		assert.ok(noticeMessages.some(message => message.includes('rate limit (429)') && message.includes('retry 1 in 1s')));
+		assert.equal(noticeInstances[0].message, 'Import finished.');
 	});
 
 	it('fetches highlight details sequentially instead of in parallel', async () => {
